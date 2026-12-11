@@ -54,7 +54,7 @@ flowchart LR
 | **Edge Master** | [`firmware/dreamsheep_master`](firmware/dreamsheep_master) | Agregasi 2 Node (`30s` stale timeout), hitung THI, kontrol otomatis kipas (`GPIO 27`) & pompa (`GPIO 26`), NVS fallback, MQTT TLS `8883`, OTA dual-partition SHA-256 + rollback. |
 | **Broker & Worker** | [`services/bridge-worker`](services/bridge-worker) | Validasi envelope MQTT, deduplikasi `message_id`, *durable spool* anti-outage, sinkronisasi `commands`/`alerts`/`notifications`, pengiriman WAHA NOWEB dengan retry `1/5/15` menit, serta adapter opsional **Firebase RTDB → MQTT** (`/Master` & `/Nodes` tiap `30s`, anon auth + auto-refresh token) dan **Firebase `/History` → Supabase** (tiap `60s`, bounded backfill/inkremental, idempoten, tanpa alert WAHA). |
 | **Database & Storage** | [`supabase/migrations`](supabase/migrations) | Supabase Auth, PostgreSQL dengan Row-Level Security (RLS), Realtime telemetry, bucket privat `firmware-bins` (OTA), serta bucket `avatars` (`256×256` WebP `<= 100 KB`). |
-| **Web & Mobile PWA** | [`apps/production-pwa`](apps/production-pwa) | Dashboard *real-time* (status kandang 4 tingkat LWSI), mode offline snapshot, grafik tren 24 jam & tabel riwayat (termasuk status Kipas & Pompa, *10 baris/halaman* + CSV), profil & custom avatar, notifikasi, dan panel Admin (*Threshold*, *OTA*, *User & WA*, *Audit*). |
+| **Web & Mobile PWA** | [`apps/production-pwa`](apps/production-pwa) | Dashboard *real-time* (status kandang 4 tingkat LWSI), mode offline snapshot, grafik tren 24 jam & tabel riwayat (termasuk status Kipas & Pompa, *10 baris/halaman* + CSV), profil & custom avatar, notifikasi, dan panel Admin (*User & WA*, *Audit*; *Threshold* & *OTA* disembunyikan sementara pada jalur Firebase). |
 
 ---
 

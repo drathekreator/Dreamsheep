@@ -114,7 +114,7 @@ const firebaseHistory = (firebaseEnabled && config.FIREBASE_HISTORY_ENABLED !== 
 
 const health = startHealthServer({
   port: Number(config.HEALTH_PORT || 8080),
-  host: config.HEALTH_HOST || "0.0.0.0",
+  host: config.HEALTH_HOST || "127.0.0.1",
   getStatus: () => ({
     ok: true,
     service: "bridge-worker",

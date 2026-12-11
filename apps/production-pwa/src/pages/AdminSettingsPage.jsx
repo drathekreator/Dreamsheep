@@ -14,15 +14,13 @@ import ConfirmDialog from "../components/common/ConfirmDialog";
 import UserAvatar from "../components/common/UserAvatar";
 
 const TABS = [
-  { id: "thresholds", label: "Ambang Batas", icon: Sliders },
-  { id: "ota", label: "Perangkat & OTA", icon: Cpu },
   { id: "users", label: "Pengguna & WA", icon: Users },
   { id: "logs", label: "Audit Log", icon: FileClock },
 ];
 
 export default function AdminSettingsPage({ currentUser, onBack }) {
   const { adminSettingsService } = useServices();
-  const [activeTab, setActiveTab] = useState("thresholds");
+  const [activeTab, setActiveTab] = useState("users");
   const [feedback, setFeedback] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -56,16 +54,10 @@ export default function AdminSettingsPage({ currentUser, onBack }) {
   const loadAll = async () => {
     setLoading(true);
     try {
-      const [t, d, r, u, l] = await Promise.all([
-        adminSettingsService.getThresholds(),
-        adminSettingsService.getDevices(),
-        adminSettingsService.getFirmwareReleases(),
+      const [u, l] = await Promise.all([
         adminSettingsService.getUsers(),
         adminSettingsService.getAuditLogs(),
       ]);
-      setThresholds(t);
-      setDevices(d);
-      setReleases(r);
       setUsers(u);
       setLogs(l);
     } catch (err) {

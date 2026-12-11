@@ -171,12 +171,13 @@ export default function HistoryPage() {
                 <th className="px-3.5 py-2.5 font-semibold">THI</th>
                 <th className="px-3.5 py-2.5 font-semibold">NH3</th>
                 <th className="px-3.5 py-2.5 font-semibold">Kipas</th>
+                <th className="px-3.5 py-2.5 font-semibold">Pompa</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F0F4F8]">
               {paginatedRows.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-3.5 py-6 text-center text-xs text-[#8B99A8]">
+                  <td colSpan={7} className="px-3.5 py-6 text-center text-xs text-[#8B99A8]">
                     Belum ada data riwayat.
                   </td>
                 </tr>
@@ -197,6 +198,17 @@ export default function HistoryPage() {
                         }`}
                       >
                         {r.fanOn ? "ON" : "OFF"}
+                      </span>
+                    </td>
+                    <td className="px-3.5 py-2.5">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          r.pumpOn
+                            ? "bg-[#E7F8EF] text-[#15803D]"
+                            : "bg-slate-100 text-slate-600"
+                        }`}
+                      >
+                        {r.pumpOn ? "ON" : "OFF"}
                       </span>
                     </td>
                   </tr>

@@ -9,7 +9,7 @@
 [![Live PWA](https://img.shields.io/badge/PWA_Live-dreamsheep.web.id-23436B?style=flat-square&logo=vercel)](https://dreamsheep.web.id)
 [![MQTT TLS](https://img.shields.io/badge/MQTT_TLS-8883_TLSv1.3-16A34A?style=flat-square&logo=eclipse-mosquitto)](services/bridge-worker)
 [![Supabase](https://img.shields.io/badge/Backend-Supabase_PostgreSQL_%2B_RLS-3ECF8E?style=flat-square&logo=supabase)](supabase/migrations)
-[![Firebase RTDB](https://img.shields.io/badge/Bridge-Firebase_RTDB_(Optional)-DD2C00?style=flat-square&logo=firebase)](services/bridge-worker/src/firebase-bridge.mjs)
+[![Firebase RTDB](https://img.shields.io/badge/Bridge-Firebase_RTDB_-DD2C00?style=flat-square&logo=firebase)](services/bridge-worker/src/firebase-bridge.mjs)
 [![Firmware](https://img.shields.io/badge/Firmware-ESP32_Arduino_IDE-00979D?style=flat-square&logo=arduino)](firmware)
 [![Alerts](https://img.shields.io/badge/WhatsApp-WAHA_NOWEB-25D366?style=flat-square&logo=whatsapp)](services/bridge-worker/src/alerts.mjs)
 

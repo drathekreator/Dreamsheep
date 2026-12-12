@@ -51,6 +51,8 @@ export default function HistoryPage() {
   const safePage = Math.min(page, totalPages);
   const startIdx = (safePage - 1) * PAGE_SIZE;
   const paginatedRows = rows.slice(startIdx, startIdx + PAGE_SIZE);
+  // Tabel menampilkan terbaru di atas, grafik harus terlama (kiri) → terbaru (kanan).
+  const chartData = [...rows].reverse();
 
   const handleExportCsv = () => {
     const header = "Waktu,Node,Suhu(C),Kelembapan(%),THI,Amonia(ppm),Kipas,Pompa\n";
@@ -137,7 +139,7 @@ export default function HistoryPage() {
         <p className="text-xs font-bold text-[#101D2E] mb-3">Grafik Historis</p>
         <div className="h-44 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={rows} margin={{ top: 6, right: 8, left: -24, bottom: 0 }}>
+            <LineChart data={chartData} margin={{ top: 6, right: 8, left: -24, bottom: 0 }}>
               <XAxis dataKey="time" tick={{ fontSize: 10, fill: "#8B99A8" }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fontSize: 10, fill: "#8B99A8" }} axisLine={false} tickLine={false} />
               <Tooltip
@@ -152,7 +154,9 @@ export default function HistoryPage() {
                 dataKey={paramFilter}
                 stroke="#23436B"
                 strokeWidth={2.4}
-                dot={{ r: 3.5, fill: "#FFFFFF", stroke: "#23436B", strokeWidth: 2 }}
+                connectNulls
+                dot={false}
+                activeDot={{ r: 4, fill: "#FFFFFF", stroke: "#23436B", strokeWidth: 2 }}
               />
             </LineChart>
           </ResponsiveContainer>

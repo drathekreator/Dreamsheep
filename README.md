@@ -1,124 +1,131 @@
-<div align="center">
+&lt;div align=&quot;center&quot;&gt;
 
-<img src="apps/production-pwa/public/assets/dreamsheep-logo-with-text.png" alt="DREAMSHEEP Logo" width="280" />
+&lt;img src=&quot;apps/production-pwa/public/assets/dreamsheep-logo-with-text.png&quot; alt=&quot;DREAMSHEEP Logo&quot; width=&quot;260&quot; /&gt;
 
 ### Sistem Pemantauan Mikroklimat & Otomasi Kandang Domba Berbasis IoT
 
-*Termoregulasi Kipas Berbasis THI + Bioremediasi Emisi Amonia (NH3) dengan Fail-Safe Edge Automation*
+*Termoregulasi Kipas Berbasis THI + Bioremediasi Amonia (NH₃) dengan Otomasi Lokal Tahan Gangguan Internet*
 
-[![Live PWA](https://img.shields.io/badge/PWA_Live-dreamsheep.web.id-23436B?style=flat-square&logo=vercel)](https://dreamsheep.web.id)
-[![MQTT TLS](https://img.shields.io/badge/MQTT_TLS-8883_TLSv1.3-16A34A?style=flat-square&logo=eclipse-mosquitto)](services/bridge-worker)
-[![Supabase](https://img.shields.io/badge/Backend-Supabase_PostgreSQL_%2B_RLS-3ECF8E?style=flat-square&logo=supabase)](supabase/migrations)
-[![Firebase RTDB](https://img.shields.io/badge/Bridge-Firebase_RTDB_-DD2C00?style=flat-square&logo=firebase)](services/bridge-worker/src/firebase-bridge.mjs)
-[![Firmware](https://img.shields.io/badge/Firmware-ESP32_Arduino_IDE-00979D?style=flat-square&logo=arduino)](firmware)
-[![Alerts](https://img.shields.io/badge/WhatsApp-WAHA_NOWEB-25D366?style=flat-square&logo=whatsapp)](services/bridge-worker/src/alerts.mjs)
+[Live PWA](https://www.google.com/search?q=https%3A%2F%2Fdreamsheep.web.id)
+[Firebase RTDB](https://www.google.com/search?q=services%2Fbridge-worker%2Fsrc%2Ffirebase-bridge.mjs)
+[MQTT TLS](https://www.google.com/search?q=services%2Fbridge-worker)
+[Supabase](https://www.google.com/search?q=supabase%2Fmigrations)
+[WhatsApp](https://www.google.com/search?q=services%2Fbridge-worker%2Fsrc%2Falerts.mjs)
+[Firmware](https://www.google.com/search?q=firmware)
 
-</div>
+&lt;/div&gt;
 
----
+## Ringkasan Proyek
 
-## Ringkasan & Tujuan Proyek
+**DREAMSHEEP** adalah sistem *cyber-physical* berbasis Internet of Things (IoT) yang dikembangkan bersama mitra **Domba Kiloan Kandangku** untuk memantau mikroklimat kandang domba secara *real-time* sekaligus mengendalikan kipas termoregulatif dan penyemprotan bioaktivator secara otomatis di lokasi.
 
-**DREAMSHEEP** adalah sistem *cyber-physical* berbasis Internet of Things (IoT) yang dikembangkan bersama mitra **Domba Kiloan Kandangku** untuk membantu peternak memantau mikroklimat kandang domba secara *real-time* dan mengendalikan lingkungan kandang secara otomatis.
+- **Termoregulasi Berbasis THI:** Memantau suhu (°C) dan kelembapan relatif (% RH) dari dua titik sensor (**Node 1** & **Node 2**) untuk menghitung *Temperature-Humidity Index* (THI) dan mengendalikan kipas dengan histeresis serta proteksi *anti-chattering*.
+- **Bioremediasi Amonia (NH₃):** Memantau indikator gas NH₃ (GPIO 34) dan menjalankan siklus penyemprotan bioaktivator 5 fase secara terukur agar emisi amonia terkendali tanpa membasahi alas kandang secara berlebihan.
+- **Otomasi Lokal (*Edge-First Fail-Safe*):** Seluruh keputusan aktuator berjalan mandiri pada **ESP32 Main (Core 1)** tanpa menunggu koneksi internet, sehingga kandang tetap aman saat Wi-Fi atau server terganggu.
+- **Pemantauan & Peringatan Dini:** Menyajikan dashboard *real-time* (status 4 tingkat LWSI), riwayat data & ekspor CSV, cache *offline* PWA, audit log, serta notifikasi **In-App** dan **WhatsApp** (*throttling* anti-spam 60 menit).
 
-### Tujuan Utama
-1. **Menekan Risiko Stres Panas (*Heat Stress*):** Memantau suhu ($^\circ\text{C}$) dan kelembapan relatif ($\text{RH}\%$) dari dua titik sensor (**Node 1** & **Node 2**) untuk menghitung **Temperature-Humidity Index (THI)** dan mengaktifkan kipas termoregulatif secara otomatis.
-2. **Menekan Emisi Amonia ($\text{NH}_3$):** Memantau indikator gas $\text{NH}_3$ (DFRobot Fermion MEMS `SEN0567`) dan mengaktifkan penyemprotan larutan bioaktivator bersama kipas sirkulasi secara otomatis lengkap dengan durasi semprot dan masa *cooldown*.
-3. **Otomasi Lokal Tahan Gangguan Internet (*Edge-First Fail-Safe*):** Seluruh keputusan keselamatan dan kendali relay berjalan langsung di **ESP32 Main** menggunakan konfigurasi tersimpan di NVS — kandang tetap aman beroperasi meski internet, cloud, atau server mati.
-4. **Pemantauan & Peringatan Dini Terintegrasi:** Menyajikan data *real-time*, histori hingga 500 catatan (grafik, tabel termasuk status Kipas & Pompa, ekspor CSV, *pagination*), audit log, manajemen OTA, serta notifikasi **in-app** dan **WhatsApp** berbasis peran (*alert kandang → Peternak*, *alert sistem → Admin*).
+> **Batasan Sistem:** DREAMSHEEP bukan alat diagnosis klinis atau medis ternak. Pembacaan sensor gas ditampilkan sebagai **indikator NH₃**, dan status relay merepresentasikan status kendali logis perangkat.
 
-> **Batasan Sistem:** DREAMSHEEP bukan alat diagnosis klinis pneumonia, pengobatan ternak, atau pengklaim penurunan mortalitas secara medis. Pembacaan `SEN0567` ditampilkan sebagai **indikator $\text{NH}_3$**, dan status relay merepresentasikan `logical_output_state`.
-
----
-
-## Arsitektur Sistem Produksi
+## Arsitektur Sistem
 
 ```mermaid
 flowchart LR
-  N1["ESP32 Node 1<br/>GY-SHT31 (I2C)"] -->|ESP-NOW + CRC16| M["ESP32 Main<br/>THI + Otomasi Relay<br/>Sensor NH3 (GPIO 34)"]
-  N2["ESP32 Node 2<br/>GY-SHT31 (I2C)"] -->|ESP-NOW + CRC16| M
-  M <-->|"MQTT/TLS 8883<br/>(mqtt.dreamsheep.web.id)"| MQ["Mosquitto Broker<br/>(Oracle VM + Let's Encrypt DNS-01)"]
-  MQ <--> BW["Bridge Worker<br/>(Node.js + Durable Spool)"]
-  F_ESP["ESP32 Lapangan<br/>(Firmware Firebase, Opsional)"] -->|"HTTPS RTDB"| FB["Firebase RTDB<br/>/Master · /Nodes · /History"]
-  FB -->|"/Master & /Nodes (poll 30s)"| BW
-  BW -->|"Publish MQTT (firebase-rtdb)"| MQ
-  FB -->|"/History (poll 60s, tanpa alert WAHA)"| BW
-  BW <-->|"Telemetry, History (firebase-history),<br/>Commands, Alerts"| SB["Supabase<br/>Auth · PostgreSQL · RLS<br/>Realtime · Storage"]
-  BW -->|"Alert Kandang → Peternak<br/>Alert Sistem → Admin"| WA["WAHA NOWEB<br/>(Localhost API)"]
-  SB <--> PWA["Production PWA<br/>React 19 + Vite + Tailwind<br/>(dreamsheep.web.id)"]
+  subgraph EDGE["Edge IoT (Kandang Domba)"]
+    direction LR
+    N1["ESP32 Node 1 (GY-SHT31)"] -->|ESP-NOW| M["ESP32 Main"]
+    N2["ESP32 Node 2 (GY-SHT31)"] -->|ESP-NOW| M
+    M <--> NH3["Sensor NH3 (GPIO 34)"]
+    M --> ACT["Kipas & Pompa (GPIO 27/26)"]
+  end
+
+  M -->|HTTPS| FB["Firebase RTDB (/Master · /Nodes · /History)"]
+  FB -->|HTTPS| BW
+
+  subgraph VM["Oracle Cloud VM"]
+    direction TB
+    MQ["Mosquitto Broker"] <-->|MQTT 8883| BW["Bridge Worker (Node.js)"]
+  end
+
+  BW <--> SB["Supabase (PostgreSQL · Realtime)"]
+  SB <--> PWA["Vercel (Production PWA)"]
+  PWA <-->|HTTPS| ED["End Device"]
+
+  BW --> WAHA["WAHA NOWEB"]
+  WAHA <--> WA["WhatsApp"]
+  WA --> ED
+
+  ED <--> USR["Peternak & Admin"]
 ```
 
-### Pembagian Lapisan
+### Tanggung Jawab Tiap Lapisan
+
 | Lapisan | Lokasi | Tanggung Jawab Inti |
 |---|---|---|
-| **Edge Sensor Nodes** | [`firmware/dreamsheep_node_1`](firmware/dreamsheep_node_1), [`firmware/dreamsheep_node_2`](firmware/dreamsheep_node_2) | Akuisisi GY-SHT31 (`GPIO 18/19`), validasi rentang & `NaN`, *sequence* monotonik, CRC-16, kirim via ESP-NOW. |
-| **Edge Master** | [`firmware/dreamsheep_master`](firmware/dreamsheep_master) | Agregasi 2 Node (`30s` stale timeout), hitung THI, kontrol otomatis kipas (`GPIO 27`) & pompa (`GPIO 26`), NVS fallback, MQTT TLS `8883`, OTA dual-partition SHA-256 + rollback. |
-| **Broker & Worker** | [`services/bridge-worker`](services/bridge-worker) | Validasi envelope MQTT, deduplikasi `message_id`, *durable spool* anti-outage, sinkronisasi `commands`/`alerts`/`notifications`, pengiriman WAHA NOWEB dengan retry `1/5/15` menit, serta adapter opsional **Firebase RTDB → MQTT** (`/Master` & `/Nodes` tiap `30s`, anon auth + auto-refresh token) dan **Firebase `/History` → Supabase** (tiap `60s`, bounded backfill/inkremental, idempoten, tanpa alert WAHA). |
-| **Database & Storage** | [`supabase/migrations`](supabase/migrations) | Supabase Auth, PostgreSQL dengan Row-Level Security (RLS), Realtime telemetry, bucket privat `firmware-bins` (OTA), serta bucket `avatars` (`256×256` WebP `<= 100 KB`). |
-| **Web & Mobile PWA** | [`apps/production-pwa`](apps/production-pwa) | Dashboard *real-time* (status kandang 4 tingkat LWSI), mode offline snapshot, grafik tren 24 jam & tabel riwayat (termasuk status Kipas & Pompa, *10 baris/halaman* + CSV), profil & custom avatar, notifikasi, dan panel Admin (*User & WA*, *Audit*; *Threshold* & *OTA* disembunyikan sementara pada jalur Firebase). |
+| **Edge Sensor Nodes** | [firmware/node/firmware\_node.ino](https://www.google.com/search?q=firmware%2Fnode%2Ffirmware_node.ino) | Membaca GY-SHT31 via I²C (`GPIO 18/19`), validasi rentang suhu `[-20..80] °C` & RH `[0..100] %`, lalu mengirim `struct Pesan {suhu, rh}` tiap **3 detik** melalui ESP-NOW Channel 1. |
+| **Edge Master** | [firmware/master/DreamSheep\_Master.ino](https://www.google.com/search?q=firmware%2Fmaster%2FDreamSheep_Master.ino) | Core 1: agregasi `thiMax` (`NODE_TIMEOUT` 10 dtk), pembacaan NH₃ (`GPIO 34`, *warmup* 30 dtk), kendali otomatis kipas (`GPIO 27`) & pompa (`GPIO 26`). Core 0: sinkronisasi NTP (WIB) dan pengiriman HTTPS ke Firebase RTDB (`/Dream-Sheep` tiap **5 dtk**, `/Dream-Sheep/History` tiap **10 mnt** / event). |
+| **Firebase RTDB** | Jalur `/Dream-Sheep` | Menjadi lapisan *ingress* data lapangan (`/Master`, `/Nodes`, `/History`) dari ESP32 Main melalui HTTPS sebelum dijemput oleh Oracle Cloud VM. |
+| **Oracle Cloud VM** | [services/bridge-worker](https://www.google.com/search?q=services%2Fbridge-worker) | **Bridge Worker (Node.js)** + **Mosquitto Broker (MQTT 8883)**: *polling* `/Master` & `/Nodes` tiap **30 dtk** ke amplop MQTT v1, *spool* lokal atomik (`bridge-spool.json`) anti-outage, sinkronisasi `/History` tiap **60 dtk** (idempoten, tanpa alert WAHA), *watchdog* `DEVICE_OFFLINE` (60 dtk), serta pengiriman alert ke WAHA NOWEB. |
+| **Supabase** | [supabase/migrations](https://www.google.com/search?q=supabase%2Fmigrations) | Autentikasi JWT, PostgreSQL dengan *Row-Level Security* (RLS), Realtime `telemetry`, `alerts` (`last_notified_at`), `notifications`, `audit_log` *append-only*, serta Storage (`avatars` WebP `256×256 <= 100 KB`). |
+| **Production PWA** | [apps/production-pwa](https://www.google.com/search?q=apps%2Fproduction-pwa) | Aplikasi React 19 + Vite + Tailwind di **Vercel** (`dreamsheep.web.id`): dashboard *read-only* 4 tingkat LWSI, Realtime + *polling* 10 dtk, cache *offline* (`localStorage` + Workbox), riwayat 10 baris/halaman + ekspor CSV, serta Panel Admin (`Pengguna & WA`, `Audit Log`). |
+| **WAHA NOWEB** | [services/bridge-worker/src/alerts.mjs](https://www.google.com/search?q=services%2Fbridge-worker%2Fsrc%2Falerts.mjs) | Gateway WhatsApp *opt-in* untuk notifikasi peringatan dan pemulihan dengan *throttling* 60 menit, deduplikasi nomor, dan *retry* otomatis `1 / 5 / 15` menit. |
 
----
-
-## Aturan Otomasi & Keselamatan
+## Aturan Otomasi & Notifikasi
 
 ### 1. Perhitungan & Klasifikasi THI
-Rumus utama yang digunakan pada lapisan bridge, spesifikasi, dan status kandang (selaras `hitungTHI` firmware lapangan):
+Rumus THI yang digunakan secara konsisten pada firmware lapangan, bridge worker, dan PWA:
 
 ```text
 THI = 0.8 × T + (RH / 100) × (T − 14.4) + 46.4
 ```
 
-*(Varian NRC 1971 `Tf - (0.55 - 0.0055 × RH) × (Tf - 58)` pada firmware master menghasilkan nilai skala Fahrenheit yang setara).*
+Status kandang pada dashboard menggunakan **4 tingkat** (mengambil level terburuk antara THI dan indikator NH₃):
 
-Status agregasi kandang menggunakan **4 tingkat** (mengambil tingkat terburuk antara THI dan indikator $\text{NH}_3$, selaras firmware lapangan + LWSI):
-
-| Klasifikasi | Rentang THI | Rentang $\text{NH}_3$ | Indikasi |
+| Klasifikasi | Rentang THI | Rentang NH₃ | Indikasi |
 |---|---|---|---|
-| **Normal** | $\text{THI} < 78$ | $\le 20\text{ ppm}$ | Kondisi kandang nyaman (`THI_MATI = 78`) |
-| **Waspada** | $78 \le \text{THI} < 80$ | $20 < \text{NH}_3 \le 40\text{ ppm}$ | Zona histeresis / peningkatan beban panas |
-| **Bahaya** | $80 \le \text{THI} < 84$ | $> 40\text{ ppm}$ | Stres panas / amonia tinggi (`THI_BATAS = 80`, memicu alert) |
-| **Darurat** | $\text{THI} \ge 84$ | — | LWSI *Emergency* — risiko *heatstroke* kritis |
+| **Normal** | `< 78` | `≤ 20 ppm` | Kondisi kandang nyaman (`THI_MATI = 78`) |
+| **Waspada** | `78 – < 80` | `> 20 – ≤ 40 ppm` | Zona histeresis / peningkatan beban panas atau amonia |
+| **Bahaya** | `80 – < 84` | `> 40 ppm` | Stres panas / amonia tinggi (`THI_BATAS = 80`, memicu alert) |
+| **Darurat** | `≥ 84` | — | LWSI *Emergency* — risiko stres panas kritis |
 
-### 2. Kontrol Aktuator Otomatis (Tanpa Override Manual)
-- **Kipas Sirkulasi (`GPIO 27`, Active-LOW, Mode `AUTO`):** Aktif saat `THI >= thi_fan_on` (hysteresis mati saat `THI <= thi_fan_off`) **atau** saat `NH3 >= ammonia_pump_on` / pompa sedang menyemprot.
-- **Pompa Bioaktivator (`GPIO 26`, Active-LOW):** Aktif menyemprot saat `NH3 >= ammonia_pump_on` dan masa *cooldown* telah selesai, sekaligus menyalakan kipas secara bersamaan (*co-activation* tanpa menahan pompa saat THI rendah).
-- **Sensor Fault Safe-State:** Jika kedua Node stale (>30 detik) atau tidak valid (`FAULT`), kipas otomatis masuk ke *safe state* **`ON`** dan pompa **`OFF`**.
+### 2. Kendali Aktuator Lokal (ESP32 Main, *Read-Only* di PWA)
+- **Kipas Termoregulatif (`GPIO 27`, Active-LOW):** Menyala saat `thiMax ≥ 80,0`, mati saat `thiMax < 78,0` (histeresis) dengan durasi nyala minimum **`MIN_ON_MS = 15 detik`**, serta dipaksa menyala saat ada node putus (*failsafe* `NODE_TIMEOUT > 10 dtk`) atau selama fase `PRE_BLOW`/`MISTING`/`POST_BLOW`.
+- **Pompa Bioaktivator (`GPIO 26`, Active-LOW):** Berjalan dalam siklus bioremediasi 5 fase saat *warmup* NH₃ `≥ 30 dtk` dan `nh3PPM > 20,0 ppm`:
+  `STANDBY` → `PRE_BLOW (10 dtk)` → `MISTING (2 dtk, Pompa ON)` → `POST_BLOW (10 dtk)` → `RECOVERY (15 mnt)` → `STANDBY`.
 
-### 3. Routing Alert WhatsApp Berbasis Peran
-| Kategori Alert | Jenis Pemicu | Penerima WhatsApp (Opt-in) | Notifikasi In-App |
+### 3. Kebijakan Notifikasi & Routing WhatsApp
+- **Throttling Anti-Spam 60 Menit:** Pesan WA dikirim segera saat anomali pertama kali muncul (`OPENED`), diulang maksimal **setiap 1 jam** jika kondisi belum membaik (`REMINDED` via `alerts.last_notified_at`), dan dikirim **1 kali saja** saat kondisi kembali normal (`RECOVERED`).
+- **Routing Berbasis Peran (dengan Deduplikasi Nomor):**
+
+| Kategori Alert | Jenis Pemicu | Penerima WhatsApp (*Opt-in*) | Notifikasi In-App |
 |---|---|---|---|
-| **Alert Kandang (`barn`)** | `THI_CRITICAL`, `TEMP_HIGH`, `HUMIDITY_HIGH`, `AMMONIA_HIGH` + pesan *Recovery* | Peternak anggota farm terkait | Seluruh user berhak |
-| **Alert Sistem (`system`)** | `COMMAND_FAILED`, `SENSOR_FAULT`, `RELAY_FAULT` + pesan *Recovery* | Admin sistem | Seluruh user berhak |
-
----
+| **Alert Kandang (`barn`)** | `THI_CRITICAL`, `TEMP_HIGH`, `HUMIDITY_HIGH`, `AMMONIA_HIGH` + *Recovery* | Peternak anggota farm terkait & Admin | Seluruh user berhak |
+| **Alert Sistem (`system`)** | `DEVICE_OFFLINE`, `SENSOR_FAULT`, `RELAY_FAULT`, `COMMAND_FAILED` + *Recovery* | Admin sistem | Seluruh user berhak |
 
 ## Struktur Direktori
 
 ```text
 Dreamsheep/
 ├── README.md
-├── package.json                       # Contract test runner
+├── package.json                        # Contract test runner
 ├── apps/
-│   └── production-pwa/                # Aplikasi React 19 + Vite PWA (Vercel)
+│   └── production-pwa/                 # Aplikasi React 19 + Vite PWA (Vercel)
 ├── services/
-│   └── bridge-worker/                 # MQTT TLS -> Supabase + WAHA Alert Worker
-├── firmware/                          # Firmware ESP32 (siap buka di Arduino IDE)
-│   ├── dreamsheep_master/             # Sketch ESP32 Main + core logic + NVS + OTA
-│   ├── dreamsheep_node_1/             # Sketch ESP32 Node 1 (SHT31)
-│   ├── dreamsheep_node_2/             # Sketch ESP32 Node 2 (SHT31)
-│   └── tests/                         # Unit test C++17 native (10 test suites)
+│   └── bridge-worker/                  # Firebase Adapter, MQTT, Spool & WAHA Worker
+├── firmware/                           # Firmware lapangan ESP32 (Arduino IDE)
+│   ├── master/
+│   │   └── DreamSheep_Master.ino       # ESP32 Main (ESP-NOW, NH3, Relay, Firebase)
+│   └── node/
+│       └── firmware_node.ino           # ESP32 Node 1 & 2 (GY-SHT31 -> ESP-NOW)
 ├── supabase/
-│   └── migrations/                    # Skema PostgreSQL, RLS, Storage, dan RPC
+│   └── migrations/                     # Skema PostgreSQL, RLS, Storage & RPC
 ├── tests/
-│   ├── contract/                      # Validasi kontrak skema produksi
-│   └── smoke/                         # Smoke test integrasi Supabase
+│   ├── contract/                       # Validasi kontrak skema produksi
+│   └── smoke/                          # Smoke test integrasi Supabase
 └── docs/
-    ├── README.md                      # Indeks dokumentasi sistem
-    ├── SRS.md                         # Software Requirements Specification
-    └── SDD.md                         # Software Design Description
+    ├── README.md                       # Indeks dokumentasi sistem
+    ├── SRS.md                          # Software Requirements Specification
+    └── SDD.md                          # Software Design Description
 ```
-
----
 
 ## Quick Start
 
@@ -133,50 +140,36 @@ npm --prefix apps/production-pwa run dev
 ### 2. Bridge Worker (`services/bridge-worker`)
 ```bash
 cp services/bridge-worker/.env.example services/bridge-worker/.env
-# Isi kredensial MQTT TLS, Supabase service role, dan WAHA
+# Isi kredensial Firebase, MQTT 8883, Supabase service_role, dan WAHA
 npm --prefix services/bridge-worker install
 npm --prefix services/bridge-worker test
 node services/bridge-worker/src/index.mjs
 ```
 
 ### 3. Firmware ESP32 (Arduino IDE)
-Ikuti panduan lengkap Board Manager, Partition Scheme (`Minimal SPIFFS`), Library Manager, dan Serial Provisioning NVS di [`firmware/README.md`](firmware/README.md).
-
----
+Buka `firmware/node/firmware_node.ino` (untuk Node 1 & Node 2) dan `firmware/master/DreamSheep_Master.ino` (untuk ESP32 Main) pada Arduino IDE, sesuaikan alamat MAC serta kredensial lokal (disarankan disimpan di file terpisah yang di-ignore Git), lalu unggah ke masing-masing board ESP32.
 
 ## Pengujian & Quality Gates
-
-Seluruh pemeriksaan berikut harus lulus sebelum mengirim PR ke `master`:
 
 ```bash
 # 1. Validasi kontrak skema Supabase produksi
 npm run test:contract
 
-# 2. Unit test Bridge Worker (ingestion, spool, alert routing, WAHA retry)
+# 2. Unit test Bridge Worker (ingestion, spool, throttling 60 menit, WAHA retry)
 npm --prefix services/bridge-worker test
 
 # 3. Build Production PWA + Service Worker
 npm --prefix apps/production-pwa run build
-
-# 4. Unit test C++17 logika inti firmware ESP32 (wajib -Wall -Wextra -Werror)
-g++ -std=c++17 -Wall -Wextra -Werror \
-  -Ifirmware/dreamsheep_master \
-  firmware/tests/test_dreamsheep_core.cpp -o /tmp/test_dreamsheep_core && /tmp/test_dreamsheep_core
 ```
-
----
 
 ## Indeks Dokumentasi
 
 | Dokumen | Deskripsi |
 |---|---|
-| [`docs/SRS.md`](docs/SRS.md) | Spesifikasi kebutuhan sistem IoT & aplikasi produksi |
-| [`docs/SDD.md`](docs/SDD.md) | Rancangan arsitektur, kontrak MQTT, state machine, dan database |
-| [`services/bridge-worker/README.md`](services/bridge-worker/README.md) | Konfigurasi Bridge Worker, MQTT lokal, dan Firebase RTDB Bridge |
-| [`firmware/README.md`](firmware/README.md) | Panduan Arduino IDE, pin map, Serial NVS provisioning, dan OTA rollback |
-| [`docs/README.md`](docs/README.md) | Indeks dokumentasi spesifikasi sistem |
-
----
+| [docs/SRS.md](https://www.google.com/search?q=docs%2FSRS.md) | Spesifikasi kebutuhan sistem IoT & aplikasi produksi |
+| [docs/SDD.md](https://www.google.com/search?q=docs%2FSDD.md) | Rancangan arsitektur, kontrak data, state machine, dan database |
+| [services/bridge-worker/README.md](https://www.google.com/search?q=services%2Fbridge-worker%2FREADME.md) | Konfigurasi Bridge Worker, Mosquitto MQTT, dan Firebase RTDB Adapter |
+| [docs/README.md](https://www.google.com/search?q=docs%2FREADME.md) | Indeks dokumentasi spesifikasi sistem |
 
 ## Tim Pengembang
 

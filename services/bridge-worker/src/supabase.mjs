@@ -34,7 +34,7 @@ export function createSupabasePersistence({ url, serviceRoleKey, fetchImpl = fet
   };
 }
 
-/** Menulis batch baris histori ke `public.telemetry` secara idempoten (`on_conflict=message_id`). */
+/** Menulis batch baris histori ke `public.telemetry` secara idempoten (`on_conflict=message_id`) dengan menimpa data lama jika diedit di sumber. */
 export function createSupabaseHistoryWriter({ url, serviceRoleKey, fetchImpl = fetch }) {
   if (!url || !serviceRoleKey) throw new Error("Supabase history writer requires url and serviceRoleKey");
   const baseUrl = url.replace(/\/$/, "");
@@ -46,7 +46,7 @@ export function createSupabaseHistoryWriter({ url, serviceRoleKey, fetchImpl = f
         apikey: serviceRoleKey,
         Authorization: `Bearer ${serviceRoleKey}`,
         "Content-Type": "application/json",
-        Prefer: "resolution=ignore-duplicates,return=minimal",
+        Prefer: "resolution=merge-duplicates,return=minimal",
       },
       body: JSON.stringify(rows),
     });
@@ -54,6 +54,57 @@ export function createSupabaseHistoryWriter({ url, serviceRoleKey, fetchImpl = f
       const detail = await response.text().catch(() => "");
       throw new Error(`Supabase history write failed: ${response.status}${detail ? ` ${detail}` : ""}`);
     }
+  };
+}
+
+/** Menghapus baris `firebase-history` di Supabase yang `firebase_key`-nya sudah tidak ada di Firebase RTDB. */
+export function createSupabaseHistoryPruner({ url, serviceRoleKey, deviceId = "master-01", fetchImpl = fetch }) {
+  if (!url || !serviceRoleKey) throw new Error("Supabase history pruner requires url and serviceRoleKey");
+  const baseUrl = url.replace(/\/$/, "");
+  const headers = {
+    apikey: serviceRoleKey,
+    Authorization: `Bearer ${serviceRoleKey}`,
+    "Content-Type": "application/json",
+  };
+
+  return async (validFirebaseKeys) => {
+    const validSet = validFirebaseKeys instanceof Set ? validFirebaseKeys : new Set(validFirebaseKeys || []);
+    if (validSet.size === 0) return { deleted: 0 };
+
+    const staleIds = [];
+    const batchSize = 1000;
+    let offset = 0;
+
+    while (true) {
+      const queryUrl = `${baseUrl}/rest/v1/telemetry?select=id,firebase_key:payload-%3E%3Efirebase_key&device_id=eq.${encodeURIComponent(deviceId)}&payload-%3E%3Esource=eq.firebase-history&order=id.asc&limit=${batchSize}&offset=${offset}`;
+      const response = await fetchImpl(queryUrl, { headers });
+      if (!response.ok) {
+        const detail = await response.text().catch(() => "");
+        throw new Error(`Supabase history prune query failed: ${response.status}${detail ? ` ${detail}` : ""}`);
+      }
+      const rows = await response.json();
+      const list = Array.isArray(rows) ? rows : [];
+      for (const row of list) {
+        if (!row?.firebase_key || !validSet.has(row.firebase_key)) {
+          if (row?.id !== undefined && row?.id !== null) staleIds.push(row.id);
+        }
+      }
+      if (list.length < batchSize) break;
+      offset += batchSize;
+    }
+
+    const deleteChunkSize = 100;
+    for (let i = 0; i < staleIds.length; i += deleteChunkSize) {
+      const chunk = staleIds.slice(i, i + deleteChunkSize);
+      const delUrl = `${baseUrl}/rest/v1/telemetry?id=in.(${chunk.map((id) => encodeURIComponent(id)).join(",")})`;
+      const response = await fetchImpl(delUrl, { method: "DELETE", headers });
+      if (!response.ok) {
+        const detail = await response.text().catch(() => "");
+        throw new Error(`Supabase history prune delete failed: ${response.status}${detail ? ` ${detail}` : ""}`);
+      }
+    }
+
+    return { deleted: staleIds.length };
   };
 }
 

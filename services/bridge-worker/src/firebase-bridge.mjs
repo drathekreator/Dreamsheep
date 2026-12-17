@@ -471,7 +471,9 @@ export function createFirebaseHistorySync({
   initialLimit = 1000,
   incrementalLimit = 20,
   pollIntervalMs = 60_000,
+  reconcileIntervalMs = 300_000,
   persistRows,
+  reconcileKeys = null,
   fetchImpl = fetch,
   nowFn = Date.now,
   logger = console,
@@ -490,20 +492,17 @@ export function createFirebaseHistorySync({
   let lastSyncAt = null;
   let lastFetched = 0;
   let syncedCount = 0;
+  let lastReconcileAtMs = 0;
+  let lastReconcileAt = null;
+  let lastPrunedCount = 0;
   let lastError = null;
 
-  async function fetchHistoryWithRetry(limit) {
-    const orderBy = encodeURIComponent('"$key"');
-    const fetchPage = async (token) => fetchImpl(
-      `${baseUrl}${cleanRoot}/History.json?orderBy=${orderBy}&limitToLast=${limit}&auth=${encodeURIComponent(token)}`,
-      { signal: timeoutSignal(HISTORY_HTTP_TIMEOUT_MS) },
-    );
-
+  async function fetchHistoryUrlWithRetry(urlBuilder) {
     let token = await authClient.getToken(false);
-    let response = await fetchPage(token);
+    let response = await fetchImpl(urlBuilder(token), { signal: timeoutSignal(HISTORY_HTTP_TIMEOUT_MS) });
     if (response.status === 401 || response.status === 403) {
       token = await authClient.getToken(true);
-      response = await fetchPage(token);
+      response = await fetchImpl(urlBuilder(token), { signal: timeoutSignal(HISTORY_HTTP_TIMEOUT_MS) });
     }
     if (!response.ok) {
       throw new Error(`Firebase History fetch failed: HTTP ${response.status}`);
@@ -511,11 +510,27 @@ export function createFirebaseHistorySync({
     return response.json();
   }
 
+  async function fetchHistoryWithRetry(limit) {
+    const orderBy = encodeURIComponent('"$key"');
+    return fetchHistoryUrlWithRetry(
+      (token) => `${baseUrl}${cleanRoot}/History.json?orderBy=${orderBy}&limitToLast=${limit}&auth=${encodeURIComponent(token)}`,
+    );
+  }
+
+  async function fetchHistoryKeysWithRetry() {
+    return fetchHistoryUrlWithRetry(
+      (token) => `${baseUrl}${cleanRoot}/History.json?shallow=true&auth=${encodeURIComponent(token)}`,
+    );
+  }
+
   async function syncOnce() {
     if (syncing) return { synced: 0, reason: "busy" };
     syncing = true;
-    lastSyncAt = new Date(nowFn()).toISOString();
-    const limit = initialBackfillDone ? incrementalLimit : initialLimit;
+    const nowMs = nowFn();
+    lastSyncAt = new Date(nowMs).toISOString();
+    const shouldReconcile = typeof reconcileKeys === "function"
+      && (!initialBackfillDone || nowMs - lastReconcileAtMs >= reconcileIntervalMs);
+    const limit = (!initialBackfillDone || shouldReconcile) ? initialLimit : incrementalLimit;
     try {
       const data = await fetchHistoryWithRetry(limit);
       const entries = data && typeof data === "object" ? Object.entries(data) : [];
@@ -530,10 +545,23 @@ export function createFirebaseHistorySync({
         await persistRows(rows.slice(i, i + HISTORY_CHUNK_SIZE));
       }
 
+      let pruned = 0;
+      if (shouldReconcile) {
+        const shallowData = await fetchHistoryKeysWithRetry();
+        const validKeys = shallowData && typeof shallowData === "object" ? new Set(Object.keys(shallowData)) : new Set();
+        if (validKeys.size > 0) {
+          const result = await reconcileKeys(validKeys);
+          pruned = Number(result?.deleted || 0);
+        }
+        lastReconcileAtMs = nowMs;
+        lastReconcileAt = new Date(nowMs).toISOString();
+        lastPrunedCount = pruned;
+      }
+
       syncedCount += rows.length;
       initialBackfillDone = true;
       lastError = null;
-      return { synced: rows.length, fetched: entries.length };
+      return { synced: rows.length, fetched: entries.length, pruned };
     } catch (err) {
       lastError = err?.message || "Unknown Firebase history sync error";
       logger.error(`Firebase history sync error: ${lastError}`);
@@ -568,6 +596,8 @@ export function createFirebaseHistorySync({
         lastFetched,
         syncedCount,
         initialBackfillDone,
+        lastReconcileAt,
+        lastPrunedCount,
         lastError,
       };
     },

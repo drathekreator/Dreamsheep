@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { createWorker } from "./worker.mjs";
-import { createSupabaseBridgeApi, createSupabaseHistoryWriter, createSupabasePersistence } from "./supabase.mjs";
+import { createSupabaseBridgeApi, createSupabaseHistoryPruner, createSupabaseHistoryWriter, createSupabasePersistence } from "./supabase.mjs";
 import { createWahaNotifier, evaluateTelemetryConditions, formatCommandFailedAlert, runDeviceOfflineCheck } from "./alerts.mjs";
 import { createFirebaseAuthClient, createFirebaseHistorySync, createFirebaseToMqttBridge } from "./firebase-bridge.mjs";
 import { startHealthServer } from "./health.mjs";
@@ -111,7 +111,13 @@ const firebaseHistory = (firebaseEnabled && config.FIREBASE_HISTORY_ENABLED !== 
       rootPath: config.FIREBASE_ROOT_PATH || "/Dream-Sheep",
       deviceId: config.FIREBASE_DEVICE_ID || "master-01",
       pollIntervalMs: Number(config.FIREBASE_HISTORY_POLL_INTERVAL_MS || 60_000),
+      reconcileIntervalMs: Number(config.FIREBASE_HISTORY_RECONCILE_INTERVAL_MS || 300_000),
       persistRows: createSupabaseHistoryWriter({ url: config.SUPABASE_URL, serviceRoleKey: config.SUPABASE_SERVICE_ROLE_KEY }),
+      reconcileKeys: createSupabaseHistoryPruner({
+        url: config.SUPABASE_URL,
+        serviceRoleKey: config.SUPABASE_SERVICE_ROLE_KEY,
+        deviceId: config.FIREBASE_DEVICE_ID || "master-01",
+      }),
     })
   : null;
 

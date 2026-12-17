@@ -360,3 +360,56 @@ test("createFirebaseHistorySync fetches bounded initial and incremental windows 
   assert.equal(sync.getStatus().initialBackfillDone, true);
   assert.equal(sync.getStatus().syncedCount, 2);
 });
+
+test("createFirebaseHistorySync reconciles deleted keys via shallow=true on reconcile interval", async () => {
+  let now = 1_000_000;
+  const reconciledSets = [];
+  const fetchImpl = async (url) => {
+    if (url.includes("identitytoolkit.googleapis.com")) {
+      return { ok: true, status: 200, json: async () => ({ idToken: "tok", refreshToken: "", expiresIn: "3600" }) };
+    }
+    if (url.includes("shallow=true")) {
+      return { ok: true, status: 200, json: async () => ({ "-P1": true, "-P2": true }) };
+    }
+    if (url.includes("/History.json")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          "-P1": { timestamp_server: 1796899104751, amonia_ppm: 5.1, kipas: "MENYALA", pompa: "MATI", status_amonia: "AMAN", tipe_log: "HEARTBEAT_AMAN" },
+        }),
+      };
+    }
+    throw new Error(`Unexpected URL: ${url}`);
+  };
+
+  const sync = createFirebaseHistorySync({
+    databaseUrl: "https://example-rtdb.firebaseio.com",
+    apiKey: "secret-key",
+    reconcileIntervalMs: 300_000,
+    nowFn: () => now,
+    fetchImpl,
+    persistRows: async () => {},
+    reconcileKeys: async (validKeys) => {
+      reconciledSets.push(validKeys);
+      return { deleted: 1 };
+    },
+  });
+
+  const first = await sync.syncOnce();
+  assert.equal(first.pruned, 1);
+  assert.equal(reconciledSets.length, 1);
+  assert.deepEqual([...reconciledSets[0]], ["-P1", "-P2"]);
+
+  // Before reconcileIntervalMs: should not reconcile
+  now += 60_000;
+  const second = await sync.syncOnce();
+  assert.equal(second.pruned, 0);
+  assert.equal(reconciledSets.length, 1);
+
+  // After reconcileIntervalMs: should reconcile again
+  now += 250_000;
+  const third = await sync.syncOnce();
+  assert.equal(third.pruned, 1);
+  assert.equal(reconciledSets.length, 2);
+});
